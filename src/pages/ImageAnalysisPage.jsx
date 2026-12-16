@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   Crosshair,
@@ -19,7 +19,6 @@ import {
   fetchImageInspections,
   getBrowserGpsCoordinate,
 } from '../services/roadDamageService';
-import { ImageInspectionResult } from '../types/roadDamage';
 
 const SAMPLE_PRESETS = [
   {
@@ -55,22 +54,22 @@ const SAMPLE_PRESETS = [
 export function ImageAnalysisPage() {
   const location = useLocation();
   const { gpsMode, bumpDataRevision } = useRoadDamage();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef(null);
 
-  const [history, setHistory] = useState<ImageInspectionResult[]>([]);
-  const [activeResult, setActiveResult] = useState<ImageInspectionResult | null>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string>(SAMPLE_ROAD_IMAGES.pothole);
+  const [history, setHistory] = useState([]);
+  const [activeResult, setActiveResult] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(SAMPLE_ROAD_IMAGES.pothole);
   const [samplePreset, setSamplePreset] = useState(SAMPLE_PRESETS[0]);
   const [roadName, setRoadName] = useState('Greenwood Ave N · Sector 4');
   const [latitude, setLatitude] = useState('47.690420');
   const [longitude, setLongitude] = useState('-122.355410');
   const [confidenceThreshold, setConfidenceThreshold] = useState(0.45);
   const [showBoxes, setShowBoxes] = useState(true);
-  const [selectedDetectionId, setSelectedDetectionId] = useState<string | null>(null);
+  const [selectedDetectionId, setSelectedDetectionId] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -78,7 +77,7 @@ export function ImageAnalysisPage() {
       const items = await fetchImageInspections();
       if (!active) return;
       setHistory(items);
-      const navState = location.state as { inspectionId?: string } | null;
+      const navState = location.state;
       const target =
         (navState?.inspectionId && items.find((i) => i.id === navState.inspectionId)) ||
         items[0] ||
@@ -97,14 +96,14 @@ export function ImageAnalysisPage() {
     };
   }, [location.state]);
 
-  const handleFileSelected = (file: File) => {
+  const handleFileSelected = (file) => {
     setSelectedFile(file);
     setErrorMsg(null);
     const objectUrl = URL.createObjectURL(file);
     setPreviewUrl(objectUrl);
   };
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = (e) => {
     e.preventDefault();
     const dropped = e.dataTransfer.files?.[0];
     if (dropped && dropped.type.startsWith('image/')) {
@@ -112,7 +111,7 @@ export function ImageAnalysisPage() {
     }
   };
 
-  const handleSelectPreset = (preset: (typeof SAMPLE_PRESETS)[number]) => {
+  const handleSelectPreset = (preset) => {
     setSelectedFile(null);
     setSamplePreset(preset);
     setPreviewUrl(preset.url);
@@ -216,7 +215,6 @@ export function ImageAnalysisPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Left Controls Panel */}
         <section className="xl:col-span-4 rounded-xl border border-slate-200 bg-white p-5 space-y-5">
           <div>
             <h3 className="font-display text-sm font-semibold text-slate-900 mb-2.5">
@@ -377,7 +375,6 @@ export function ImageAnalysisPage() {
           </button>
         </section>
 
-        {/* Right Detection Viewport & Findings */}
         <section className="xl:col-span-8 space-y-5">
           <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -443,7 +440,6 @@ export function ImageAnalysisPage() {
               aspectClassName="aspect-[16/10]"
             />
 
-            {/* Detections Table */}
             <div className="border-t border-slate-100 pt-4">
               <h4 className="text-xs font-semibold text-slate-700 mb-2.5">
                 Detected Damage Instances
@@ -514,7 +510,6 @@ export function ImageAnalysisPage() {
             </div>
           </div>
 
-          {/* Recent Frame History Strip */}
           {history.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <div className="text-xs font-semibold text-slate-700 mb-3">

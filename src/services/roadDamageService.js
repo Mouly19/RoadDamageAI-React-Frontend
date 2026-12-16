@@ -7,20 +7,8 @@ import {
   severityFromScore,
 } from '../data/seedData';
 import {
-  AnalyticsSummary,
-  BackendHealthStatus,
-  ConnectionMode,
   DAMAGE_CLASS_LABELS,
-  DamageClassCode,
-  DamageMapPoint,
-  Detection,
-  GpsCoordinate,
-  GpsMode,
-  ImageInspectionResult,
-  InspectionReport,
   SEVERITY_ORDER,
-  SeverityLevel,
-  VideoAnalysisResult,
 } from '../types/roadDamage';
 import { createApiClient, getStoredApiBaseUrl, getStoredConnectionMode } from './apiClient';
 
@@ -29,18 +17,18 @@ const STORAGE_KEY_VIDEOS = 'roaddamageai_videos_v1';
 const STORAGE_KEY_MAP = 'roaddamageai_map_v1';
 const STORAGE_KEY_REPORTS = 'roaddamageai_reports_v1';
 
-function readStore<T>(key: string, fallback: T): T {
+function readStore(key, fallback) {
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return fallback;
-    return JSON.parse(raw) as T;
+    return JSON.parse(raw);
   } catch {
     return fallback;
   }
 }
 
-function writeStore<T>(key: string, value: T): void {
+function writeStore(key, value) {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(key, JSON.stringify(value));
@@ -49,15 +37,15 @@ function writeStore<T>(key: string, value: T): void {
   }
 }
 
-function shouldUsePreviewOnly(): boolean {
+function shouldUsePreviewOnly() {
   return getStoredConnectionMode() === 'preview';
 }
 
-function isLiveStrict(): boolean {
+function isLiveStrict() {
   return getStoredConnectionMode() === 'live';
 }
 
-export async function checkBackendHealth(baseUrl?: string): Promise<BackendHealthStatus> {
+export async function checkBackendHealth(baseUrl) {
   const targetUrl = (baseUrl || getStoredApiBaseUrl()).replace(/\/+$/, '');
   const client = createApiClient(targetUrl);
   const start = performance.now();
@@ -86,7 +74,7 @@ export async function checkBackendHealth(baseUrl?: string): Promise<BackendHealt
   }
 }
 
-export async function syncGpsModeWithBackend(mode: GpsMode): Promise<void> {
+export async function syncGpsModeWithBackend(mode) {
   if (shouldUsePreviewOnly()) return;
   try {
     const client = createApiClient();
@@ -97,12 +85,12 @@ export async function syncGpsModeWithBackend(mode: GpsMode): Promise<void> {
 }
 
 export async function getBrowserGpsCoordinate(
-  mode: GpsMode,
+  mode,
   fallbackRoadName = 'Greenwood Ave N Survey Route'
-): Promise<GpsCoordinate> {
+) {
   if (mode === 'real' && typeof navigator !== 'undefined' && navigator.geolocation) {
     try {
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+      const position = await new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject, {
           enableHighAccuracy: true,
           timeout: 5000,
@@ -122,7 +110,6 @@ export async function getBrowserGpsCoordinate(
     }
   }
 
-  // Simulated survey route jitter around North Seattle arterial
   const jitterLat = (Math.random() - 0.5) * 0.012;
   const jitterLng = (Math.random() - 0.5) * 0.014;
   return {
@@ -135,11 +122,11 @@ export async function getBrowserGpsCoordinate(
   };
 }
 
-export async function fetchImageInspections(): Promise<ImageInspectionResult[]> {
+export async function fetchImageInspections() {
   if (!shouldUsePreviewOnly()) {
     try {
       const client = createApiClient();
-      const res = await client.get<ImageInspectionResult[]>('/api/inspections/images');
+      const res = await client.get('/api/inspections/images');
       if (Array.isArray(res.data)) {
         return res.data;
       }
@@ -147,14 +134,14 @@ export async function fetchImageInspections(): Promise<ImageInspectionResult[]> 
       if (isLiveStrict()) throw err;
     }
   }
-  return readStore<ImageInspectionResult[]>(STORAGE_KEY_IMAGES, INITIAL_IMAGE_INSPECTIONS);
+  return readStore(STORAGE_KEY_IMAGES, INITIAL_IMAGE_INSPECTIONS);
 }
 
-export async function fetchVideoAnalyses(): Promise<VideoAnalysisResult[]> {
+export async function fetchVideoAnalyses() {
   if (!shouldUsePreviewOnly()) {
     try {
       const client = createApiClient();
-      const res = await client.get<VideoAnalysisResult[]>('/api/inspections/videos');
+      const res = await client.get('/api/inspections/videos');
       if (Array.isArray(res.data)) {
         return res.data;
       }
@@ -162,14 +149,14 @@ export async function fetchVideoAnalyses(): Promise<VideoAnalysisResult[]> {
       if (isLiveStrict()) throw err;
     }
   }
-  return readStore<VideoAnalysisResult[]>(STORAGE_KEY_VIDEOS, INITIAL_VIDEO_ANALYSES);
+  return readStore(STORAGE_KEY_VIDEOS, INITIAL_VIDEO_ANALYSES);
 }
 
-export async function fetchMapPoints(): Promise<DamageMapPoint[]> {
+export async function fetchMapPoints() {
   if (!shouldUsePreviewOnly()) {
     try {
       const client = createApiClient();
-      const res = await client.get<DamageMapPoint[]>('/api/map/damages');
+      const res = await client.get('/api/map/damages');
       if (Array.isArray(res.data)) {
         return res.data;
       }
@@ -177,15 +164,12 @@ export async function fetchMapPoints(): Promise<DamageMapPoint[]> {
       if (isLiveStrict()) throw err;
     }
   }
-  return readStore<DamageMapPoint[]>(STORAGE_KEY_MAP, INITIAL_MAP_POINTS);
+  return readStore(STORAGE_KEY_MAP, INITIAL_MAP_POINTS);
 }
 
-function buildSimulatedDetections(
-  filename: string,
-  confidenceThreshold: number
-): Detection[] {
+function buildSimulatedDetections(filename, confidenceThreshold) {
   const lower = filename.toLowerCase();
-  const candidates: Detection[] = [];
+  const candidates = [];
 
   if (lower.includes('pothole')) {
     candidates.push(
@@ -257,9 +241,8 @@ function buildSimulatedDetections(
       }
     );
   } else {
-    // Deterministic hash based on filename for custom uploads
     const seed = filename.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-    const classPool: DamageClassCode[] = ['D40', 'D20', 'D10', 'D00', 'D43'];
+    const classPool = ['D40', 'D20', 'D10', 'D00', 'D43'];
     const primaryCode = classPool[seed % classPool.length];
     const secondaryCode = classPool[(seed + 2) % classPool.length];
     const primaryScore = primaryCode === 'D40' ? 86 : primaryCode === 'D20' ? 76 : 58;
@@ -292,15 +275,7 @@ function buildSimulatedDetections(
   return candidates.filter((d) => d.confidence >= confidenceThreshold);
 }
 
-export async function analyzeImage(params: {
-  file?: File;
-  sampleImageUrl?: string;
-  sampleFilename?: string;
-  gpsMode: GpsMode;
-  gpsCoordinate: GpsCoordinate;
-  confidenceThreshold: number;
-  connectionMode?: ConnectionMode;
-}): Promise<ImageInspectionResult> {
+export async function analyzeImage(params) {
   const {
     file,
     sampleImageUrl,
@@ -320,7 +295,7 @@ export async function analyzeImage(params: {
       formData.append('longitude', String(gpsCoordinate.longitude));
       formData.append('confidence', String(confidenceThreshold));
 
-      const res = await client.post<ImageInspectionResult>('/api/analyze/image', formData, {
+      const res = await client.post('/api/analyze/image', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         timeout: 30000,
       });
@@ -332,12 +307,11 @@ export async function analyzeImage(params: {
     }
   }
 
-  // Local preview / simulation mode (also supports sample images directly)
   await new Promise((r) => setTimeout(r, 650));
 
   const filename = file?.name || sampleFilename || 'road_survey_sample.jpg';
   const imageUrl = file
-    ? await new Promise<string>((resolve) => {
+    ? await new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));
         reader.readAsDataURL(file);
@@ -348,7 +322,7 @@ export async function analyzeImage(params: {
   const maxScore = detections.reduce((max, d) => Math.max(max, d.severity_score), 18);
   const overallSeverity = severityFromScore(maxScore);
 
-  const result: ImageInspectionResult = {
+  const result = {
     id: `insp-${Date.now().toString().slice(-5)}`,
     filename,
     image_url: imageUrl,
@@ -363,18 +337,14 @@ export async function analyzeImage(params: {
     source: 'preview-sim',
   };
 
-  // Persist to local store & map points so Dashboard, Map, Analytics, and Reports reflect it immediately
-  const existingImages = readStore<ImageInspectionResult[]>(
-    STORAGE_KEY_IMAGES,
-    INITIAL_IMAGE_INSPECTIONS
-  );
+  const existingImages = readStore(STORAGE_KEY_IMAGES, INITIAL_IMAGE_INSPECTIONS);
   writeStore(STORAGE_KEY_IMAGES, [result, ...existingImages].slice(0, 30));
 
   if (detections.length > 0) {
     const primary = [...detections].sort(
       (a, b) => SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity]
     )[0];
-    const mapPoint: DamageMapPoint = {
+    const mapPoint = {
       id: `map-${Date.now().toString().slice(-5)}`,
       inspection_id: result.id,
       source_type: 'image',
@@ -391,21 +361,14 @@ export async function analyzeImage(params: {
       thumbnail_url: imageUrl.startsWith('data:') ? undefined : imageUrl,
       detected_at: result.created_at,
     };
-    const existingMap = readStore<DamageMapPoint[]>(STORAGE_KEY_MAP, INITIAL_MAP_POINTS);
+    const existingMap = readStore(STORAGE_KEY_MAP, INITIAL_MAP_POINTS);
     writeStore(STORAGE_KEY_MAP, [mapPoint, ...existingMap]);
   }
 
   return result;
 }
 
-export async function analyzeVideo(params: {
-  file?: File;
-  sampleName?: string;
-  gpsMode: GpsMode;
-  frameSkip: number;
-  confidenceThreshold: number;
-  onProgress?: (pct: number) => void;
-}): Promise<VideoAnalysisResult> {
+export async function analyzeVideo(params) {
   const { file, sampleName, gpsMode, frameSkip, confidenceThreshold, onProgress } = params;
 
   if (!shouldUsePreviewOnly() && file) {
@@ -417,7 +380,7 @@ export async function analyzeVideo(params: {
       formData.append('frame_skip', String(frameSkip));
       formData.append('confidence', String(confidenceThreshold));
 
-      const res = await client.post<VideoAnalysisResult>('/api/analyze/video', formData, {
+      const res = await client.post('/api/analyze/video', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         timeout: 120000,
         onUploadProgress: (evt) => {
@@ -435,7 +398,6 @@ export async function analyzeVideo(params: {
     }
   }
 
-  // Simulated frame-by-frame YOLO26s video pipeline
   for (const pct of [18, 42, 68, 89, 100]) {
     onProgress?.(pct);
     await new Promise((r) => setTimeout(r, 260));
@@ -451,11 +413,11 @@ export async function analyzeVideo(params: {
     SAMPLE_ROAD_IMAGES.highwayFrame,
   ];
 
-  const classes: DamageClassCode[] = ['D00', 'D20', 'D40', 'D10'];
+  const classes = ['D00', 'D20', 'D40', 'D10'];
   const frameEvents = classes.map((code, idx) => {
     const score = code === 'D40' ? 91 : code === 'D20' ? 78 : code === 'D10' ? 54 : 49;
     const sev = severityFromScore(score);
-    const det: Detection = {
+    const det = {
       id: `vdet-${Date.now()}-${idx}`,
       class_code: code,
       class_name: DAMAGE_CLASS_LABELS[code],
@@ -469,7 +431,7 @@ export async function analyzeVideo(params: {
           : { x1: 0.28, y1: 0.25, x2: 0.68, y2: 0.85 },
     };
 
-    const gps: GpsCoordinate = {
+    const gps = {
       latitude: Number((baseLat + idx * 0.0014).toFixed(6)),
       longitude: Number((baseLng + idx * 0.0021).toFixed(6)),
       accuracy_m: 3.8,
@@ -489,7 +451,7 @@ export async function analyzeVideo(params: {
   });
 
   const totalDetections = frameEvents.reduce((sum, fe) => sum + fe.detections.length, 0) + 11;
-  const result: VideoAnalysisResult = {
+  const result = {
     id: `vid-${Date.now().toString().slice(-4)}`,
     filename: file?.name || sampleName || 'dashcam_corridor_inspection.mp4',
     duration_sec: 42,
@@ -513,16 +475,12 @@ export async function analyzeVideo(params: {
     source: 'preview-sim',
   };
 
-  const existingVideos = readStore<VideoAnalysisResult[]>(
-    STORAGE_KEY_VIDEOS,
-    INITIAL_VIDEO_ANALYSES
-  );
+  const existingVideos = readStore(STORAGE_KEY_VIDEOS, INITIAL_VIDEO_ANALYSES);
   writeStore(STORAGE_KEY_VIDEOS, [result, ...existingVideos].slice(0, 20));
 
-  // Add peak event to map
   const peakFrame = frameEvents[2];
-  const existingMap = readStore<DamageMapPoint[]>(STORAGE_KEY_MAP, INITIAL_MAP_POINTS);
-  const newPoint: DamageMapPoint = {
+  const existingMap = readStore(STORAGE_KEY_MAP, INITIAL_MAP_POINTS);
+  const newPoint = {
     id: `map-vid-${Date.now().toString().slice(-4)}`,
     inspection_id: result.id,
     source_type: 'video',
@@ -544,11 +502,11 @@ export async function analyzeVideo(params: {
   return result;
 }
 
-export async function fetchAnalyticsSummary(): Promise<AnalyticsSummary> {
+export async function fetchAnalyticsSummary() {
   if (!shouldUsePreviewOnly()) {
     try {
       const client = createApiClient();
-      const res = await client.get<AnalyticsSummary>('/api/analytics');
+      const res = await client.get('/api/analytics');
       if (res.data && Array.isArray(res.data.class_breakdown)) {
         return res.data;
       }
@@ -583,8 +541,8 @@ export async function fetchAnalyticsSummary(): Promise<AnalyticsSummary> {
       : 62;
   const roadHealthIndex = Math.max(12, Math.min(96, Math.round(100 - avgSeverity * 0.65)));
 
-  const classMap = new Map<DamageClassCode, { count: number; totalSev: number }>();
-  (['D00', 'D10', 'D20', 'D40', 'D43', 'D44'] as DamageClassCode[]).forEach((c) => {
+  const classMap = new Map();
+  ['D00', 'D10', 'D20', 'D40', 'D43', 'D44'].forEach((c) => {
     classMap.set(c, { count: 0, totalSev: 0 });
   });
   mapPoints.forEach((p) => {
@@ -595,16 +553,14 @@ export async function fetchAnalyticsSummary(): Promise<AnalyticsSummary> {
     }
   });
 
-  const classBreakdown = (Array.from(classMap.entries()) as Array<
-    [DamageClassCode, { count: number; totalSev: number }]
-  >).map(([code, val]) => ({
+  const classBreakdown = Array.from(classMap.entries()).map(([code, val]) => ({
     code,
     name: DAMAGE_CLASS_LABELS[code],
     count: val.count || (code === 'D44' ? 2 : 0),
     avg_severity: val.count > 0 ? Math.round(val.totalSev / val.count) : 44,
   }));
 
-  const sevCounts: Record<SeverityLevel, number> = {
+  const sevCounts = {
     Critical: 0,
     High: 0,
     Moderate: 0,
@@ -614,9 +570,7 @@ export async function fetchAnalyticsSummary(): Promise<AnalyticsSummary> {
     sevCounts[p.severity] += 1;
   });
   const totalPts = Math.max(1, mapPoints.length);
-  const severityBreakdown: AnalyticsSummary['severity_breakdown'] = (
-    ['Critical', 'High', 'Moderate', 'Low'] as SeverityLevel[]
-  ).map((sev) => ({
+  const severityBreakdown = ['Critical', 'High', 'Moderate', 'Low'].map((sev) => ({
     severity: sev,
     count: sevCounts[sev],
     percentage: Math.round((sevCounts[sev] / totalPts) * 100),
@@ -638,7 +592,13 @@ export async function fetchAnalyticsSummary(): Promise<AnalyticsSummary> {
       { date: 'Dec 12', inspections: 7, damages: 16, critical: 1, avg_severity: 58 },
       { date: 'Dec 13', inspections: 8, damages: 19, critical: 3, avg_severity: 69 },
       { date: 'Dec 14', inspections: 9, damages: 21, critical: 3, avg_severity: 64 },
-      { date: 'Dec 15', inspections: totalInspections + 5, damages: totalDamages, critical: criticalHotspots, avg_severity: Math.round(avgSeverity) },
+      {
+        date: 'Dec 15',
+        inspections: totalInspections + 5,
+        damages: totalDamages,
+        critical: criticalHotspots,
+        avg_severity: Math.round(avgSeverity),
+      },
     ],
     corridors: [
       {
@@ -690,11 +650,11 @@ export async function fetchAnalyticsSummary(): Promise<AnalyticsSummary> {
   };
 }
 
-export async function fetchReports(): Promise<InspectionReport[]> {
+export async function fetchReports() {
   if (!shouldUsePreviewOnly()) {
     try {
       const client = createApiClient();
-      const res = await client.get<InspectionReport[]>('/api/reports');
+      const res = await client.get('/api/reports');
       if (Array.isArray(res.data)) {
         return res.data;
       }
@@ -702,20 +662,14 @@ export async function fetchReports(): Promise<InspectionReport[]> {
       if (isLiveStrict()) throw err;
     }
   }
-  return readStore<InspectionReport[]>(STORAGE_KEY_REPORTS, INITIAL_REPORTS);
+  return readStore(STORAGE_KEY_REPORTS, INITIAL_REPORTS);
 }
 
-export async function generateReport(params: {
-  title: string;
-  corridor: string;
-  gpsMode: GpsMode;
-  severityFilter: SeverityLevel | 'All';
-  notes: string;
-}): Promise<InspectionReport> {
+export async function generateReport(params) {
   if (!shouldUsePreviewOnly()) {
     try {
       const client = createApiClient();
-      const res = await client.post<InspectionReport>('/api/reports/generate', params);
+      const res = await client.post('/api/reports/generate', params);
       if (res.data && res.data.id) {
         return res.data;
       }
@@ -741,7 +695,7 @@ export async function generateReport(params: {
       ? Math.round(items.reduce((sum, i) => sum + i.severity_score, 0) / items.length)
       : 0;
 
-  const newReport: InspectionReport = {
+  const newReport = {
     id: `rep-${Date.now().toString().slice(-6)}`,
     title: params.title.trim() || 'Pavement Inspection Summary',
     corridor: params.corridor.trim() || 'All Surveyed Corridors',
@@ -761,12 +715,12 @@ export async function generateReport(params: {
     items,
   };
 
-  const existing = readStore<InspectionReport[]>(STORAGE_KEY_REPORTS, INITIAL_REPORTS);
+  const existing = readStore(STORAGE_KEY_REPORTS, INITIAL_REPORTS);
   writeStore(STORAGE_KEY_REPORTS, [newReport, ...existing]);
   return newReport;
 }
 
-export function resetPreviewWorkspace(): void {
+export function resetPreviewWorkspace() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(STORAGE_KEY_IMAGES);
   localStorage.removeItem(STORAGE_KEY_VIDEOS);

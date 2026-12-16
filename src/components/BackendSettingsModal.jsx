@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { CheckCircle2, RefreshCw, RotateCcw, Server, X, XCircle } from 'lucide-react';
 import { useRoadDamage } from '../context/RoadDamageContext';
 import { resetPreviewWorkspace } from '../services/roadDamageService';
-import { ConnectionMode } from '../types/roadDamage';
 
 export function BackendSettingsModal() {
   const {
@@ -34,7 +33,7 @@ export function BackendSettingsModal() {
     bumpDataRevision();
   };
 
-  const modes: Array<{ value: ConnectionMode; label: string; desc: string }> = [
+  const modes = [
     {
       value: 'auto',
       label: 'Auto (FastAPI + Preview Fallback)',

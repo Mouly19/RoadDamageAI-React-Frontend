@@ -17,11 +17,10 @@ import { SeverityText } from '../components/SeverityText';
 import { useRoadDamage } from '../context/RoadDamageContext';
 import { classColorHex, severityColorHex } from '../data/seedData';
 import { fetchAnalyticsSummary } from '../services/roadDamageService';
-import { AnalyticsSummary, SeverityLevel } from '../types/roadDamage';
 
 export function AnalyticsPage() {
   const { dataRevision } = useRoadDamage();
-  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
+  const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -41,9 +40,7 @@ export function AnalyticsPage() {
     };
   }, [dataRevision]);
 
-  const conditionToSeverity = (
-    cond: 'Good' | 'Fair' | 'Poor' | 'Critical'
-  ): SeverityLevel => {
+  const conditionToSeverity = (cond) => {
     if (cond === 'Critical') return 'Critical';
     if (cond === 'Poor') return 'High';
     if (cond === 'Fair') return 'Moderate';
@@ -68,7 +65,6 @@ export function AnalyticsPage() {
         </div>
       ) : (
         <>
-          {/* Trend + Severity Share */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <section className="lg:col-span-8 rounded-xl border border-slate-200 bg-white p-6">
               <div className="mb-4">
@@ -186,7 +182,6 @@ export function AnalyticsPage() {
             </section>
           </div>
 
-          {/* Class Frequency vs Average Severity */}
           <section className="rounded-xl border border-slate-200 bg-white p-6">
             <div className="mb-4">
               <h3 className="font-display text-base font-semibold text-slate-900">
@@ -238,7 +233,6 @@ export function AnalyticsPage() {
             </div>
           </section>
 
-          {/* Corridor Health Table */}
           <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200">
               <h3 className="font-display text-base font-semibold text-slate-900">

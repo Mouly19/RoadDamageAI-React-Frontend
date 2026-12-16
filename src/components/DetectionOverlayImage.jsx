@@ -1,17 +1,6 @@
 import { useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { classColorHex } from '../data/seedData';
-import { Detection } from '../types/roadDamage';
-
-interface DetectionOverlayImageProps {
-  imageUrl: string;
-  alt: string;
-  detections: Detection[];
-  selectedDetectionId?: string | null;
-  onSelectDetection?: (id: string | null) => void;
-  showBoxes?: boolean;
-  aspectClassName?: string;
-}
 
 export function DetectionOverlayImage({
   imageUrl,
@@ -21,7 +10,7 @@ export function DetectionOverlayImage({
   onSelectDetection,
   showBoxes = true,
   aspectClassName = 'aspect-[4/3]',
-}: DetectionOverlayImageProps) {
+}) {
   const [hasError, setHasError] = useState(false);
 
   if (hasError || !imageUrl) {

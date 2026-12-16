@@ -1,24 +1,14 @@
 import { AlertOctagon, AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
-import { SeverityLevel } from '../types/roadDamage';
 
-interface SeverityTextProps {
-  severity: SeverityLevel;
-  score?: number;
-  showIcon?: boolean;
-}
-
-export function SeverityText({ severity, score, showIcon = true }: SeverityTextProps) {
-  const config: Record<
-    SeverityLevel,
-    { textClass: string; Icon: typeof AlertOctagon }
-  > = {
+export function SeverityText({ severity, score, showIcon = true }) {
+  const config = {
     Critical: { textClass: 'text-red-700', Icon: AlertOctagon },
     High: { textClass: 'text-orange-700', Icon: ShieldAlert },
     Moderate: { textClass: 'text-amber-700', Icon: AlertTriangle },
     Low: { textClass: 'text-emerald-700', Icon: CheckCircle2 },
   };
 
-  const { textClass, Icon } = config[severity];
+  const { textClass, Icon } = config[severity] || config.Low;
 
   return (
     <span className={`inline-flex items-center gap-1.5 font-medium whitespace-nowrap ${textClass}`}>

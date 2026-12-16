@@ -1,12 +1,3 @@
-import {
-  DamageClassCode,
-  DamageMapPoint,
-  ImageInspectionResult,
-  InspectionReport,
-  SeverityLevel,
-  VideoAnalysisResult,
-} from '../types/roadDamage';
-
 export const SAMPLE_ROAD_IMAGES = {
   pothole: '/src/assets/images/road_pothole_asphalt_1797353042620.jpg',
   alligator: '/src/assets/images/road_alligator_cracking_1797353043253.jpg',
@@ -14,7 +5,7 @@ export const SAMPLE_ROAD_IMAGES = {
   highwayFrame: '/src/assets/images/road_highway_frame_1797353045346.jpg',
 };
 
-export const INITIAL_IMAGE_INSPECTIONS: ImageInspectionResult[] = [
+export const INITIAL_IMAGE_INSPECTIONS = [
   {
     id: 'insp-1042',
     filename: 'greenwood_ave_pothole_01.jpg',
@@ -195,7 +186,7 @@ export const INITIAL_IMAGE_INSPECTIONS: ImageInspectionResult[] = [
   },
 ];
 
-export const INITIAL_VIDEO_ANALYSES: VideoAnalysisResult[] = [
+export const INITIAL_VIDEO_ANALYSES = [
   {
     id: 'vid-201',
     filename: 'nw_85th_corridor_survey_run04.mp4',
@@ -372,7 +363,7 @@ export const INITIAL_VIDEO_ANALYSES: VideoAnalysisResult[] = [
   },
 ];
 
-export const INITIAL_MAP_POINTS: DamageMapPoint[] = [
+export const INITIAL_MAP_POINTS = [
   {
     id: 'map-01',
     inspection_id: 'insp-1042',
@@ -545,7 +536,7 @@ export const INITIAL_MAP_POINTS: DamageMapPoint[] = [
   },
 ];
 
-export const INITIAL_REPORTS: InspectionReport[] = [
+export const INITIAL_REPORTS = [
   {
     id: 'rep-2026-1215',
     title: 'North Seattle Arterial Priority Repair Brief',
@@ -584,14 +575,14 @@ export const INITIAL_REPORTS: InspectionReport[] = [
   },
 ];
 
-export function severityFromScore(score: number): SeverityLevel {
+export function severityFromScore(score) {
   if (score >= 82) return 'Critical';
   if (score >= 65) return 'High';
   if (score >= 42) return 'Moderate';
   return 'Low';
 }
 
-export function classColorHex(code: DamageClassCode): string {
+export function classColorHex(code) {
   switch (code) {
     case 'D40':
       return '#DC2626';
@@ -610,7 +601,7 @@ export function classColorHex(code: DamageClassCode): string {
   }
 }
 
-export function severityColorHex(severity: SeverityLevel): string {
+export function severityColorHex(severity) {
   switch (severity) {
     case 'Critical':
       return '#DC2626';

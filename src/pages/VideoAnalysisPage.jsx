@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Film,
@@ -12,27 +12,23 @@ import { SeverityText } from '../components/SeverityText';
 import { useRoadDamage } from '../context/RoadDamageContext';
 import { classColorHex } from '../data/seedData';
 import { analyzeVideo, fetchVideoAnalyses } from '../services/roadDamageService';
-import {
-  DAMAGE_CLASS_LABELS,
-  DamageClassCode,
-  VideoAnalysisResult,
-} from '../types/roadDamage';
+import { DAMAGE_CLASS_LABELS } from '../types/roadDamage';
 
 export function VideoAnalysisPage() {
   const navigate = useNavigate();
   const { gpsMode, bumpDataRevision } = useRoadDamage();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef(null);
 
-  const [analyses, setAnalyses] = useState<VideoAnalysisResult[]>([]);
-  const [activeVideo, setActiveVideo] = useState<VideoAnalysisResult | null>(null);
+  const [analyses, setAnalyses] = useState([]);
+  const [activeVideo, setActiveVideo] = useState(null);
   const [selectedFrameIndex, setSelectedFrameIndex] = useState(0);
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [localVideoUrl, setLocalVideoUrl] = useState<string | null>(null);
+  const [uploadedFile, setUploadedFile] = useState(null);
+  const [localVideoUrl, setLocalVideoUrl] = useState(null);
   const [frameSkip, setFrameSkip] = useState(5);
   const [confidence, setConfidence] = useState(0.45);
   const [processing, setProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -51,7 +47,7 @@ export function VideoAnalysisPage() {
     };
   }, []);
 
-  const handleFileChange = (file: File) => {
+  const handleFileChange = (file) => {
     setUploadedFile(file);
     setErrorMsg(null);
     if (localVideoUrl) URL.revokeObjectURL(localVideoUrl);
@@ -111,7 +107,6 @@ export function VideoAnalysisPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Video Upload & Pipeline Config */}
         <section className="xl:col-span-4 rounded-xl border border-slate-200 bg-white p-5 space-y-5">
           <div>
             <h3 className="font-display text-sm font-semibold text-slate-900 mb-2.5">
@@ -283,11 +278,9 @@ export function VideoAnalysisPage() {
           )}
         </section>
 
-        {/* Right Video Inspection Results */}
         <section className="xl:col-span-8 space-y-5">
           {activeVideo ? (
             <>
-              {/* Video Summary Metrics */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div className="rounded-xl border border-slate-200 bg-white p-4">
                   <div className="text-xs text-slate-500">Processed Frames</div>
@@ -321,7 +314,6 @@ export function VideoAnalysisPage() {
                 </div>
               </div>
 
-              {/* Active Frame Viewport */}
               {activeFrame && (
                 <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -350,7 +342,6 @@ export function VideoAnalysisPage() {
                     aspectClassName="aspect-[16/9]"
                   />
 
-                  {/* Frame Keyframe Selector */}
                   <div>
                     <div className="text-xs font-semibold text-slate-700 mb-2">
                       Key Damage Frame Events
@@ -392,36 +383,32 @@ export function VideoAnalysisPage() {
                 </div>
               )}
 
-              {/* Class Breakdown Summary */}
               <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <h4 className="text-xs font-semibold text-slate-700 mb-3">
                   Corridor Detection Totals by Class
                 </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                  {Object.entries(activeVideo.summary_by_class).map(([code, count]) => {
-                    const typedCode = code as DamageClassCode;
-                    return (
-                      <div
-                        key={code}
-                        className="rounded-lg border border-slate-200 px-3 py-2.5 bg-slate-50/50"
-                      >
-                        <div className="flex items-center gap-1.5 text-xs font-mono font-semibold text-slate-800">
-                          <span
-                            className="h-2 w-2 rounded-sm shrink-0"
-                            style={{ backgroundColor: classColorHex(typedCode) }}
-                            aria-hidden="true"
-                          />
-                          <span>{code}</span>
-                        </div>
-                        <div className="text-xs text-slate-500 mt-0.5 truncate">
-                          {DAMAGE_CLASS_LABELS[typedCode] || code}
-                        </div>
-                        <div className="font-display text-xl font-bold text-slate-900 tabular-nums mt-1">
-                          {count}
-                        </div>
+                  {Object.entries(activeVideo.summary_by_class).map(([code, count]) => (
+                    <div
+                      key={code}
+                      className="rounded-lg border border-slate-200 px-3 py-2.5 bg-slate-50/50"
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-mono font-semibold text-slate-800">
+                        <span
+                          className="h-2 w-2 rounded-sm shrink-0"
+                          style={{ backgroundColor: classColorHex(code) }}
+                          aria-hidden="true"
+                        />
+                        <span>{code}</span>
                       </div>
-                    );
-                  })}
+                      <div className="text-xs text-slate-500 mt-0.5 truncate">
+                        {DAMAGE_CLASS_LABELS[code] || code}
+                      </div>
+                      <div className="font-display text-xl font-bold text-slate-900 tabular-nums mt-1">
+                        {count}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </>

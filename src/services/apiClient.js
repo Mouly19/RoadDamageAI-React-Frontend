@@ -1,20 +1,20 @@
-import axios, { AxiosInstance } from 'axios';
+import axios from 'axios';
 
 const API_URL_STORAGE_KEY = 'roaddamageai_api_base_url';
 const CONNECTION_MODE_STORAGE_KEY = 'roaddamageai_connection_mode';
 
-export function getStoredApiBaseUrl(): string {
+export function getStoredApiBaseUrl() {
   if (typeof window !== 'undefined') {
     const saved = localStorage.getItem(API_URL_STORAGE_KEY);
     if (saved && saved.trim().length > 0) {
       return saved.trim().replace(/\/+$/, '');
     }
   }
-  const envUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
+  const envUrl = import.meta.env.VITE_API_BASE_URL;
   return (envUrl || 'http://localhost:8000').replace(/\/+$/, '');
 }
 
-export function setStoredApiBaseUrl(url: string): string {
+export function setStoredApiBaseUrl(url) {
   const normalized = url.trim().replace(/\/+$/, '') || 'http://localhost:8000';
   if (typeof window !== 'undefined') {
     localStorage.setItem(API_URL_STORAGE_KEY, normalized);
@@ -22,7 +22,7 @@ export function setStoredApiBaseUrl(url: string): string {
   return normalized;
 }
 
-export function getStoredConnectionMode(): 'auto' | 'live' | 'preview' {
+export function getStoredConnectionMode() {
   if (typeof window !== 'undefined') {
     const saved = localStorage.getItem(CONNECTION_MODE_STORAGE_KEY);
     if (saved === 'auto' || saved === 'live' || saved === 'preview') {
@@ -32,13 +32,13 @@ export function getStoredConnectionMode(): 'auto' | 'live' | 'preview' {
   return 'auto';
 }
 
-export function setStoredConnectionMode(mode: 'auto' | 'live' | 'preview'): void {
+export function setStoredConnectionMode(mode) {
   if (typeof window !== 'undefined') {
     localStorage.setItem(CONNECTION_MODE_STORAGE_KEY, mode);
   }
 }
 
-export function createApiClient(baseURL?: string): AxiosInstance {
+export function createApiClient(baseURL) {
   return axios.create({
     baseURL: baseURL || getStoredApiBaseUrl(),
     timeout: 15000,

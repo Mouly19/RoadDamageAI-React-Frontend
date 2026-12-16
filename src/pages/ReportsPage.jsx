@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Download,
   FileJson,
@@ -9,16 +9,15 @@ import {
 import { SeverityText } from '../components/SeverityText';
 import { useRoadDamage } from '../context/RoadDamageContext';
 import { fetchReports, generateReport } from '../services/roadDamageService';
-import { InspectionReport, SeverityLevel } from '../types/roadDamage';
 
 export function ReportsPage() {
   const { gpsMode, dataRevision, bumpDataRevision } = useRoadDamage();
-  const [reports, setReports] = useState<InspectionReport[]>([]);
-  const [activeReport, setActiveReport] = useState<InspectionReport | null>(null);
+  const [reports, setReports] = useState([]);
+  const [activeReport, setActiveReport] = useState(null);
 
   const [title, setTitle] = useState('Weekly Arterial Distress Audit');
   const [corridor, setCorridor] = useState('North Seattle Survey Network');
-  const [severityFilter, setSeverityFilter] = useState<SeverityLevel | 'All'>('All');
+  const [severityFilter, setSeverityFilter] = useState('All');
   const [notes, setNotes] = useState(
     'Generated from YOLO26s detections with GPS coordinates for municipal maintenance dispatch.'
   );
@@ -38,7 +37,7 @@ export function ReportsPage() {
     };
   }, [dataRevision]);
 
-  const handleGenerate = async (e: React.FormEvent) => {
+  const handleGenerate = async (e) => {
     e.preventDefault();
     setCreating(true);
     try {
@@ -57,7 +56,7 @@ export function ReportsPage() {
     }
   };
 
-  const handleDownloadCsv = (report: InspectionReport) => {
+  const handleDownloadCsv = (report) => {
     const header = [
       'ID',
       'Road Segment',
@@ -98,7 +97,7 @@ export function ReportsPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleDownloadJson = (report: InspectionReport) => {
+  const handleDownloadJson = (report) => {
     const blob = new Blob([JSON.stringify(report, null, 2)], {
       type: 'application/json',
     });
@@ -153,7 +152,6 @@ export function ReportsPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Report Builder & Archive List */}
         <section className="xl:col-span-4 space-y-5 no-print">
           <form
             onSubmit={handleGenerate}
@@ -198,9 +196,7 @@ export function ReportsPage() {
               <select
                 id="report-severity"
                 value={severityFilter}
-                onChange={(e) =>
-                  setSeverityFilter(e.target.value as SeverityLevel | 'All')
-                }
+                onChange={(e) => setSeverityFilter(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
               >
                 <option value="All">All Severity Tiers</option>
@@ -271,7 +267,6 @@ export function ReportsPage() {
           </div>
         </section>
 
-        {/* Printable Inspection Report Document */}
         <section className="xl:col-span-8 rounded-xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6">
           {activeReport ? (
             <>
@@ -302,7 +297,6 @@ export function ReportsPage() {
                 </div>
               </div>
 
-              {/* Summary Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-b border-slate-200 pb-5">
                 <div>
                   <div className="text-xs text-slate-500">Surveyed Points</div>

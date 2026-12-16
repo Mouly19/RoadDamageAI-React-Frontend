@@ -25,18 +25,13 @@ import {
   fetchImageInspections,
   fetchMapPoints,
 } from '../services/roadDamageService';
-import {
-  AnalyticsSummary,
-  DamageMapPoint,
-  ImageInspectionResult,
-} from '../types/roadDamage';
 
 export function DashboardPage() {
   const navigate = useNavigate();
   const { dataRevision, gpsMode, backendHealth, setIsSettingsOpen } = useRoadDamage();
-  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
-  const [recentImages, setRecentImages] = useState<ImageInspectionResult[]>([]);
-  const [mapPoints, setMapPoints] = useState<DamageMapPoint[]>([]);
+  const [analytics, setAnalytics] = useState(null);
+  const [recentImages, setRecentImages] = useState([]);
+  const [mapPoints, setMapPoints] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -69,7 +64,6 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Lead & Quick Workflows */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
@@ -108,7 +102,6 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* KPI Strip */}
       <section aria-label="Key metrics" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="text-xs font-medium text-slate-500">Total Damages Logged</div>
@@ -166,7 +159,6 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* Main Split: Damage Class Breakdown + Priority GPS Hotspots */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <section className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-6 flex flex-col">
           <div className="flex items-center justify-between gap-4 mb-4">
@@ -278,7 +270,6 @@ export function DashboardPage() {
         </section>
       </div>
 
-      {/* Recent Image Inspections Table */}
       <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
           <div>

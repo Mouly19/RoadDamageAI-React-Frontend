@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   getStoredApiBaseUrl,
   getStoredConnectionMode,
@@ -9,38 +9,18 @@ import {
   checkBackendHealth,
   syncGpsModeWithBackend,
 } from '../services/roadDamageService';
-import {
-  BackendHealthStatus,
-  ConnectionMode,
-  GpsMode,
-} from '../types/roadDamage';
 
-interface RoadDamageContextValue {
-  apiBaseUrl: string;
-  setApiBaseUrl: (url: string) => void;
-  connectionMode: ConnectionMode;
-  setConnectionMode: (mode: ConnectionMode) => void;
-  gpsMode: GpsMode;
-  setGpsMode: (mode: GpsMode) => Promise<void>;
-  backendHealth: BackendHealthStatus;
-  refreshHealth: (overrideUrl?: string) => Promise<BackendHealthStatus>;
-  isSettingsOpen: boolean;
-  setIsSettingsOpen: (open: boolean) => void;
-  dataRevision: number;
-  bumpDataRevision: () => void;
-}
+const RoadDamageContext = createContext(undefined);
 
-const RoadDamageContext = createContext<RoadDamageContextValue | undefined>(undefined);
-
-export function RoadDamageProvider({ children }: { children: React.ReactNode }) {
-  const [apiBaseUrl, setApiBaseUrlState] = useState<string>(() => getStoredApiBaseUrl());
-  const [connectionMode, setConnectionModeState] = useState<ConnectionMode>(() =>
+export function RoadDamageProvider({ children }) {
+  const [apiBaseUrl, setApiBaseUrlState] = useState(() => getStoredApiBaseUrl());
+  const [connectionMode, setConnectionModeState] = useState(() =>
     getStoredConnectionMode()
   );
-  const [gpsMode, setGpsModeState] = useState<GpsMode>('simulated');
+  const [gpsMode, setGpsModeState] = useState('simulated');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [dataRevision, setDataRevision] = useState(0);
-  const [backendHealth, setBackendHealth] = useState<BackendHealthStatus>({
+  const [backendHealth, setBackendHealth] = useState({
     connected: false,
     status: 'unreachable',
     model_name: 'YOLO26s',
@@ -50,7 +30,7 @@ export function RoadDamageProvider({ children }: { children: React.ReactNode }) 
   });
 
   const refreshHealth = useCallback(
-    async (overrideUrl?: string) => {
+    async (overrideUrl) => {
       const target = overrideUrl ?? apiBaseUrl;
       const status = await checkBackendHealth(target);
       setBackendHealth(status);
@@ -65,17 +45,17 @@ export function RoadDamageProvider({ children }: { children: React.ReactNode }) 
     }
   }, [connectionMode, refreshHealth]);
 
-  const setApiBaseUrl = useCallback((url: string) => {
+  const setApiBaseUrl = useCallback((url) => {
     const saved = setStoredApiBaseUrl(url);
     setApiBaseUrlState(saved);
   }, []);
 
-  const setConnectionMode = useCallback((mode: ConnectionMode) => {
+  const setConnectionMode = useCallback((mode) => {
     setStoredConnectionMode(mode);
     setConnectionModeState(mode);
   }, []);
 
-  const setGpsMode = useCallback(async (mode: GpsMode) => {
+  const setGpsMode = useCallback(async (mode) => {
     setGpsModeState(mode);
     await syncGpsModeWithBackend(mode);
   }, []);

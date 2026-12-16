@@ -8,20 +8,19 @@ import {
   fetchMapPoints,
   getBrowserGpsCoordinate,
 } from '../services/roadDamageService';
-import { DamageMapPoint, GpsMode, SeverityLevel } from '../types/roadDamage';
 
 export function GpsMapPage() {
   const { dataRevision, gpsMode } = useRoadDamage();
-  const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<L.Map | null>(null);
-  const markersLayerRef = useRef<L.LayerGroup | null>(null);
-  const markerMapRef = useRef<Map<string, L.CircleMarker>>(new Map());
+  const mapContainerRef = useRef(null);
+  const mapInstanceRef = useRef(null);
+  const markersLayerRef = useRef(null);
+  const markerMapRef = useRef(new Map());
 
-  const [points, setPoints] = useState<DamageMapPoint[]>([]);
-  const [severityFilter, setSeverityFilter] = useState<SeverityLevel | 'All'>('All');
-  const [modeFilter, setModeFilter] = useState<GpsMode | 'all'>('all');
+  const [points, setPoints] = useState([]);
+  const [severityFilter, setSeverityFilter] = useState('All');
+  const [modeFilter, setModeFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
+  const [selectedPointId, setSelectedPointId] = useState(null);
   const [showRouteLine, setShowRouteLine] = useState(true);
   const [locating, setLocating] = useState(false);
 
@@ -52,7 +51,6 @@ export function GpsMapPage() {
     });
   }, [points, severityFilter, modeFilter, searchQuery]);
 
-  // Initialize Leaflet map once
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
@@ -78,7 +76,6 @@ export function GpsMapPage() {
     };
   }, []);
 
-  // Sync markers and optional video survey route polyline
   useEffect(() => {
     const map = mapInstanceRef.current;
     const layer = markersLayerRef.current;
@@ -90,7 +87,7 @@ export function GpsMapPage() {
     if (showRouteLine) {
       const videoRouteCoords = filteredPoints
         .filter((p) => p.source_type === 'video')
-        .map((p) => [p.latitude, p.longitude] as [number, number]);
+        .map((p) => [p.latitude, p.longitude]);
       if (videoRouteCoords.length >= 2) {
         L.polyline(videoRouteCoords, {
           color: '#0f172a',
@@ -101,7 +98,7 @@ export function GpsMapPage() {
       }
     }
 
-    const bounds: L.LatLngExpression[] = [];
+    const bounds = [];
 
     filteredPoints.forEach((pt) => {
       const color = severityColorHex(pt.severity);
@@ -149,7 +146,7 @@ export function GpsMapPage() {
     }
   }, [filteredPoints, selectedPointId, showRouteLine]);
 
-  const handleSelectPoint = (pt: DamageMapPoint) => {
+  const handleSelectPoint = (pt) => {
     setSelectedPointId(pt.id);
     const map = mapInstanceRef.current;
     if (map) {
@@ -172,13 +169,7 @@ export function GpsMapPage() {
     }
   };
 
-  const severities: Array<SeverityLevel | 'All'> = [
-    'All',
-    'Critical',
-    'High',
-    'Moderate',
-    'Low',
-  ];
+  const severities = ['All', 'Critical', 'High', 'Moderate', 'Low'];
 
   return (
     <div className="space-y-5">
@@ -218,7 +209,6 @@ export function GpsMapPage() {
         </div>
       </div>
 
-      {/* Filter Bar */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
@@ -239,7 +229,7 @@ export function GpsMapPage() {
           </div>
 
           <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
-            {(['all', 'simulated', 'real'] as const).map((m) => (
+            {['all', 'simulated', 'real'].map((m) => (
               <button
                 key={m}
                 type="button"
@@ -271,15 +261,13 @@ export function GpsMapPage() {
         </div>
       </div>
 
-      {/* Map + Synchronized Coordinate Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <div className="lg:col-span-8 rounded-xl border border-slate-200 bg-white overflow-hidden relative min-h-[480px]">
           <div ref={mapContainerRef} className="w-full h-[520px]" />
 
-          {/* Map Legend Overlay */}
           <div className="absolute bottom-3 left-3 z-[400] rounded-lg border border-slate-200 bg-white/95 backdrop-blur-sm px-3 py-2 text-xs shadow-sm">
             <div className="flex flex-wrap items-center gap-3">
-              {(['Critical', 'High', 'Moderate', 'Low'] as SeverityLevel[]).map((sev) => (
+              {['Critical', 'High', 'Moderate', 'Low'].map((sev) => (
                 <span key={sev} className="inline-flex items-center gap-1.5 text-slate-700">
                   <span
                     className="h-2.5 w-2.5 rounded-full shrink-0"
