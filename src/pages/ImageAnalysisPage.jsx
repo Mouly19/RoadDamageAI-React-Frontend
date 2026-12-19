@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  ChevronDown,
+  ChevronUp,
   Crosshair,
   Download,
-  Eye,
-  EyeOff,
   Loader2,
   MapPin,
   ScanSearch,
   Upload,
 } from 'lucide-react';
-import { DetectionOverlayImage } from '../components/DetectionOverlayImage';
+import { BeforeAfterCompare } from '../components/BeforeAfterCompare';
 import { SeverityText } from '../components/SeverityText';
 import { useRoadDamage } from '../context/RoadDamageContext';
 import { SAMPLE_ROAD_IMAGES, classColorHex } from '../data/seedData';
@@ -23,28 +23,28 @@ import {
 const SAMPLE_PRESETS = [
   {
     key: 'pothole',
-    label: 'Pothole & Fatigue',
+    label: 'Pothole',
     filename: 'greenwood_ave_pothole.jpg',
-    roadName: 'Greenwood Ave N · Sector 4',
+    roadName: 'Greenwood Ave N',
     url: SAMPLE_ROAD_IMAGES.pothole,
   },
   {
     key: 'alligator',
-    label: 'Alligator Cracking',
+    label: 'Alligator Crack',
     filename: 'aurora_alligator_crack.jpg',
-    roadName: 'Aurora Ave N · Mile 7.2',
+    roadName: 'Aurora Ave N',
     url: SAMPLE_ROAD_IMAGES.alligator,
   },
   {
     key: 'longitudinal',
-    label: 'Longitudinal Crack',
+    label: 'Long Crack',
     filename: 'holman_longitudinal_crack.jpg',
-    roadName: 'Holman Rd NW · Westbound',
+    roadName: 'Holman Rd NW',
     url: SAMPLE_ROAD_IMAGES.longitudinal,
   },
   {
     key: 'highway',
-    label: 'Arterial Intersection',
+    label: 'Intersection',
     filename: 'ballard_arterial_frame.jpg',
     roadName: '15th Ave NW & Market St',
     url: SAMPLE_ROAD_IMAGES.highwayFrame,
@@ -53,19 +53,20 @@ const SAMPLE_PRESETS = [
 
 export function ImageAnalysisPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { gpsMode, bumpDataRevision } = useRoadDamage();
   const fileInputRef = useRef(null);
 
   const [history, setHistory] = useState([]);
   const [activeResult, setActiveResult] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(SAMPLE_ROAD_IMAGES.pothole);
+  const [originalUrl, setOriginalUrl] = useState(SAMPLE_ROAD_IMAGES.pothole);
   const [samplePreset, setSamplePreset] = useState(SAMPLE_PRESETS[0]);
-  const [roadName, setRoadName] = useState('Greenwood Ave N · Sector 4');
+  const [roadName, setRoadName] = useState('Greenwood Ave N');
   const [latitude, setLatitude] = useState('47.690420');
   const [longitude, setLongitude] = useState('-122.355410');
   const [confidenceThreshold, setConfidenceThreshold] = useState(0.45);
-  const [showBoxes, setShowBoxes] = useState(true);
+  const [showGpsDetails, setShowGpsDetails] = useState(true);
   const [selectedDetectionId, setSelectedDetectionId] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -84,7 +85,7 @@ export function ImageAnalysisPage() {
         null;
       if (target) {
         setActiveResult(target);
-        setPreviewUrl(target.image_url);
+        setOriginalUrl(target.image_url);
         setRoadName(target.gps.road_name || '');
         setLatitude(target.gps.latitude.toFixed(6));
         setLongitude(target.gps.longitude.toFixed(6));
@@ -98,9 +99,10 @@ export function ImageAnalysisPage() {
 
   const handleFileSelected = (file) => {
     setSelectedFile(file);
+    setActiveResult(null);
+    setSelectedDetectionId(null);
     setErrorMsg(null);
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
+    setOriginalUrl(URL.createObjectURL(file));
   };
 
   const handleDrop = (e) => {
@@ -114,15 +116,17 @@ export function ImageAnalysisPage() {
   const handleSelectPreset = (preset) => {
     setSelectedFile(null);
     setSamplePreset(preset);
-    setPreviewUrl(preset.url);
+    setOriginalUrl(preset.url);
     setRoadName(preset.roadName);
+    setActiveResult(null);
+    setSelectedDetectionId(null);
     setErrorMsg(null);
   };
 
   const handleCaptureGps = async () => {
     setGpsLoading(true);
     try {
-      const coord = await getBrowserGpsCoordinate(gpsMode, roadName || 'Survey Corridor');
+      const coord = await getBrowserGpsCoordinate(gpsMode, roadName || 'Survey Road');
       setLatitude(coord.latitude.toFixed(6));
       setLongitude(coord.longitude.toFixed(6));
       if (coord.road_name && gpsMode === 'real') {
@@ -145,7 +149,7 @@ export function ImageAnalysisPage() {
           ? {
               latitude: parsedLat,
               longitude: parsedLng,
-              road_name: roadName.trim() || 'Survey Road Segment',
+              road_name: roadName.trim() || 'Survey Road',
               mode: gpsMode,
               timestamp: new Date().toISOString(),
             }
@@ -161,14 +165,13 @@ export function ImageAnalysisPage() {
       });
 
       setActiveResult(res);
-      setPreviewUrl(res.annotated_image_url || res.image_url);
       setHistory((prev) => [res, ...prev.filter((p) => p.id !== res.id)].slice(0, 12));
       bumpDataRevision();
     } catch (err) {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : 'Unable to analyze image. Check FastAPI connection settings.'
+          : 'Could not analyze image. Check Backend Settings.'
       );
     } finally {
       setAnalyzing(false);
@@ -183,55 +186,70 @@ export function ImageAnalysisPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${activeResult.id}_detections.json`;
+    a.download = `${activeResult.id}_results.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const displayedDetections =
-    activeResult && activeResult.image_url === previewUrl ? activeResult.detections : [];
+  const hasResultForCurrentImage = Boolean(
+    activeResult &&
+      (activeResult.image_url === originalUrl ||
+        Boolean(selectedFile && activeResult.filename === selectedFile.name))
+  );
+
+  const displayedDetections = hasResultForCurrentImage ? activeResult.detections : [];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+      {/* Simple Page Title */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-            Single-Frame Pavement Image Analysis
+            Image Analysis
           </h2>
           <p className="text-sm text-slate-600 mt-1">
-            Upload a road photograph or pick a survey frame to run YOLO26s damage detection and GPS tagging.
+            Upload a road photo and compare the original image with the detected damage.
           </p>
         </div>
-        {activeResult && (
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={handleExportJson}
+            onClick={() => navigate('/map')}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Download className="h-4 w-4 text-slate-600" />
-            <span>Export JSON</span>
+            <MapPin className="h-4 w-4 text-slate-600" />
+            <span>Open GPS Map</span>
           </button>
-        )}
+          {hasResultForCurrentImage && (
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Download className="h-4 w-4 text-slate-600" />
+              <span>Save Result (JSON)</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <section className="xl:col-span-4 rounded-xl border border-slate-200 bg-white p-5 space-y-5">
-          <div>
-            <h3 className="font-display text-sm font-semibold text-slate-900 mb-2.5">
-              1. Road Frame Input
-            </h3>
+      {/* Step 1: Simple Horizontal Control Bar */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          {/* Upload */}
+          <div className="lg:col-span-4">
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-4 text-center hover:border-slate-500 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="flex items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-4 py-3 hover:border-slate-500 hover:bg-slate-50 transition-colors cursor-pointer"
             >
-              <Upload className="h-5 w-5 mx-auto text-slate-500 mb-1.5" aria-hidden="true" />
-              <div className="text-sm font-medium text-slate-800">
-                {selectedFile ? selectedFile.name : 'Drop road image or click to browse'}
-              </div>
-              <div className="text-xs text-slate-500 mt-0.5">
-                JPG, PNG, or WEBP · Sent as multipart/form-data
+              <Upload className="h-5 w-5 text-slate-500 shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-800 truncate">
+                  {selectedFile ? selectedFile.name : 'Upload road photo'}
+                </div>
+                <div className="text-xs text-slate-500">Click or drop JPG / PNG</div>
               </div>
               <input
                 ref={fileInputRef}
@@ -244,52 +262,109 @@ export function ImageAnalysisPage() {
                 }}
               />
             </div>
+          </div>
 
-            <div className="mt-3">
-              <div className="text-xs font-medium text-slate-500 mb-1.5">
-                Or test with survey sample frames:
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {SAMPLE_PRESETS.map((preset) => {
-                  const active = !selectedFile && samplePreset.key === preset.key;
-                  return (
-                    <button
-                      key={preset.key}
-                      type="button"
-                      onClick={() => handleSelectPreset(preset)}
-                      className={`rounded-md border px-2.5 py-1.5 text-left text-xs font-medium transition-colors truncate cursor-pointer ${
-                        active
-                          ? 'border-slate-900 bg-slate-900 text-white'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
+          {/* Sample Buttons */}
+          <div className="lg:col-span-5">
+            <div className="text-xs font-medium text-slate-500 mb-1.5">
+              Or choose a sample photo:
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {SAMPLE_PRESETS.map((preset) => {
+                const active = !selectedFile && samplePreset.key === preset.key && originalUrl === preset.url;
+                return (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    onClick={() => handleSelectPreset(preset)}
+                    className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="border-t border-slate-100 pt-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-sm font-semibold text-slate-900">
-                2. GPS Tagging ({gpsMode === 'real' ? 'Real GPS' : 'Simulated'})
-              </h3>
-              <button
-                type="button"
-                onClick={handleCaptureGps}
-                disabled={gpsLoading}
-                className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-800 cursor-pointer whitespace-nowrap"
-              >
-                <Crosshair className="h-3.5 w-3.5" />
-                <span>{gpsLoading ? 'Acquiring...' : 'Capture Fix'}</span>
-              </button>
+          {/* Primary Action */}
+          <div className="lg:col-span-3 flex lg:justify-end">
+            <button
+              type="button"
+              onClick={handleRunAnalysis}
+              disabled={analyzing}
+              className="w-full lg:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {analyzing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Analyzing...</span>
+                </>
+              ) : (
+                <>
+                  <ScanSearch className="h-4 w-4" />
+                  <span>Analyze Image</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Optional Simple Settings Row */}
+        <div className="border-t border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4 text-xs">
+            <div className="flex items-center gap-2">
+              <label htmlFor="conf-slider" className="font-medium text-slate-600">
+                Confidence:
+              </label>
+              <input
+                id="conf-slider"
+                type="range"
+                min={0.25}
+                max={0.9}
+                step={0.05}
+                value={confidenceThreshold}
+                onChange={(e) => setConfidenceThreshold(Number(e.target.value))}
+                className="w-28 accent-slate-900 cursor-pointer"
+              />
+              <span className="font-mono font-semibold text-slate-900 tabular-nums w-9">
+                {Math.round(confidenceThreshold * 100)}%
+              </span>
             </div>
 
-            <div>
+            <span className="text-slate-300 hidden sm:inline">|</span>
+
+            <div className="inline-flex items-center gap-1.5 text-slate-600">
+              <MapPin className="h-3.5 w-3.5 text-slate-400" />
+              <span>{roadName || 'Survey Road'}</span>
+              <span className="text-slate-400">
+                ({gpsMode === 'real' ? 'Real GPS' : 'Simulated'})
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowGpsDetails((v) => !v)}
+            className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer whitespace-nowrap"
+          >
+            <span>{showGpsDetails ? 'Hide Location Options' : 'Edit Location'}</span>
+            {showGpsDetails ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </div>
+
+        {showGpsDetails && (
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">
+            <div className="sm:col-span-2">
               <label htmlFor="road-name-input" className="block text-xs text-slate-600 mb-1">
-                Corridor / Street Segment
+                Street Name
               </label>
               <input
                 id="road-name-input"
@@ -299,21 +374,20 @@ export function ImageAnalysisPage() {
                 className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
               />
             </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label htmlFor="lat-input" className="block text-xs text-slate-600 mb-1">
-                  Latitude
-                </label>
-                <input
-                  id="lat-input"
-                  type="text"
-                  value={latitude}
-                  onChange={(e) => setLatitude(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
-                />
-              </div>
-              <div>
+            <div>
+              <label htmlFor="lat-input" className="block text-xs text-slate-600 mb-1">
+                Latitude
+              </label>
+              <input
+                id="lat-input"
+                type="text"
+                value={latitude}
+                onChange={(e) => setLatitude(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+              />
+            </div>
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
                 <label htmlFor="lng-input" className="block text-xs text-slate-600 mb-1">
                   Longitude
                 </label>
@@ -325,239 +399,199 @@ export function ImageAnalysisPage() {
                   className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
                 />
               </div>
+              <button
+                type="button"
+                onClick={handleCaptureGps}
+                disabled={gpsLoading}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              >
+                <Crosshair className="h-3.5 w-3.5" />
+                <span>{gpsLoading ? '...' : 'Get GPS'}</span>
+              </button>
             </div>
           </div>
+        )}
 
-          <div className="border-t border-slate-100 pt-4">
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <label htmlFor="conf-slider" className="font-medium text-slate-700">
-                Confidence Threshold
-              </label>
-              <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                {Math.round(confidenceThreshold * 100)}%
-              </span>
-            </div>
-            <input
-              id="conf-slider"
-              type="range"
-              min={0.25}
-              max={0.9}
-              step={0.05}
-              value={confidenceThreshold}
-              onChange={(e) => setConfidenceThreshold(Number(e.target.value))}
-              className="w-full accent-slate-900 cursor-pointer"
-            />
+        {errorMsg && (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            {errorMsg}
           </div>
+        )}
+      </section>
 
-          {errorMsg && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-              {errorMsg}
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={handleRunAnalysis}
-            disabled={analyzing}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-60 transition-colors cursor-pointer"
-          >
-            {analyzing ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Running YOLO26s Detection...</span>
-              </>
-            ) : (
-              <>
-                <ScanSearch className="h-4 w-4" />
-                <span>Detect Road Damage</span>
-              </>
-            )}
-          </button>
-        </section>
-
-        <section className="xl:col-span-8 space-y-5">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-slate-900 truncate">
-                  {activeResult ? activeResult.filename : samplePreset.filename}
-                </div>
-                {activeResult && (
-                  <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular-nums">
-                      {activeResult.inference_time_ms} ms
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">
-                      {activeResult.detections.length} detections
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
-                      <span className="font-mono tabular-nums">
-                        {activeResult.gps.latitude.toFixed(5)},{' '}
-                        {activeResult.gps.longitude.toFixed(5)}
-                      </span>
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-3 shrink-0">
-                {activeResult && (
-                  <SeverityText
-                    severity={activeResult.overall_severity}
-                    score={activeResult.severity_score}
-                  />
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowBoxes((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
-                >
-                  {showBoxes ? (
-                    <>
-                      <EyeOff className="h-3.5 w-3.5" />
-                      <span>Hide Boxes</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>Show Boxes</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <DetectionOverlayImage
-              imageUrl={previewUrl}
-              alt={activeResult?.filename || 'Road inspection preview'}
-              detections={displayedDetections}
-              selectedDetectionId={selectedDetectionId}
-              onSelectDetection={setSelectedDetectionId}
-              showBoxes={showBoxes}
-              aspectClassName="aspect-[16/10]"
-            />
-
-            <div className="border-t border-slate-100 pt-4">
-              <h4 className="text-xs font-semibold text-slate-700 mb-2.5">
-                Detected Damage Instances
-              </h4>
-              {displayedDetections.length === 0 ? (
-                <p className="text-sm text-slate-500 py-3">
-                  Click &ldquo;Detect Road Damage&rdquo; to inspect this frame at{' '}
-                  {Math.round(confidenceThreshold * 100)}% confidence.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
-                        <th className="py-2 pr-4">Class</th>
-                        <th className="py-2 px-3">Confidence</th>
-                        <th className="py-2 px-3">Area Coverage</th>
-                        <th className="py-2 pl-3 text-right">Severity</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {displayedDetections.map((det) => {
-                        const isSelected = selectedDetectionId === det.id;
-                        return (
-                          <tr
-                            key={det.id}
-                            onClick={() =>
-                              setSelectedDetectionId(isSelected ? null : det.id)
-                            }
-                            className={`cursor-pointer transition-colors ${
-                              isSelected ? 'bg-amber-50/70' : 'hover:bg-slate-50'
-                            }`}
-                          >
-                            <td className="py-2.5 pr-4">
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className="h-2.5 w-2.5 rounded-sm shrink-0"
-                                  style={{ backgroundColor: classColorHex(det.class_code) }}
-                                  aria-hidden="true"
-                                />
-                                <span className="font-mono text-xs font-semibold text-slate-800">
-                                  {det.class_code}
-                                </span>
-                                <span className="text-slate-800 font-medium">
-                                  {det.class_name}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-3 font-mono tabular-nums text-slate-700">
-                              {Math.round(det.confidence * 100)}%
-                            </td>
-                            <td className="py-2.5 px-3 font-mono tabular-nums text-slate-700">
-                              {det.area_pct.toFixed(1)}%
-                            </td>
-                            <td className="py-2.5 pl-3 text-right">
-                              <SeverityText
-                                severity={det.severity}
-                                score={det.severity_score}
-                              />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+      {/* Step 2: Main Original vs After Analysis Comparison */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="min-w-0">
+            <h3 className="font-display text-base font-semibold text-slate-900">
+              Original vs After Analysis
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5 truncate">
+              {selectedFile
+                ? selectedFile.name
+                : hasResultForCurrentImage
+                  ? activeResult.filename
+                  : samplePreset.filename}
+              {hasResultForCurrentImage && (
+                <>
+                  {' '}
+                  · Found {activeResult.detections.length}{' '}
+                  {activeResult.detections.length === 1 ? 'damage' : 'damages'} ·{' '}
+                  {activeResult.inference_time_ms} ms
+                </>
               )}
-            </div>
+            </p>
           </div>
-
-          {history.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-xs font-semibold text-slate-700 mb-3">
-                Recent Analyzed Frames
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {history.slice(0, 4).map((item) => {
-                  const isCurrent = activeResult?.id === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveResult(item);
-                        setPreviewUrl(item.image_url);
-                        setSelectedFile(null);
-                        setRoadName(item.gps.road_name || '');
-                        setLatitude(item.gps.latitude.toFixed(6));
-                        setLongitude(item.gps.longitude.toFixed(6));
-                        setSelectedDetectionId(null);
-                      }}
-                      className={`text-left rounded-lg border p-2 transition-colors cursor-pointer ${
-                        isCurrent
-                          ? 'border-slate-900 bg-slate-50'
-                          : 'border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      <img
-                        src={item.image_url}
-                        alt={item.filename}
-                        referrerPolicy="no-referrer"
-                        className="h-20 w-full rounded object-cover bg-slate-100"
-                      />
-                      <div className="mt-2 text-xs font-medium text-slate-900 truncate">
-                        {item.filename}
-                      </div>
-                      <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-500">
-                        <span className="tabular-nums">{item.detections.length} hits</span>
-                        <span>{item.overall_severity}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          {hasResultForCurrentImage && (
+            <SeverityText
+              severity={activeResult.overall_severity}
+              score={activeResult.severity_score}
+            />
           )}
+        </div>
+
+        <BeforeAfterCompare
+          originalUrl={originalUrl}
+          analyzedUrl={
+            hasResultForCurrentImage
+              ? activeResult.annotated_image_url || activeResult.image_url
+              : undefined
+          }
+          alt={hasResultForCurrentImage ? activeResult.filename : 'Road photo'}
+          detections={displayedDetections}
+          selectedDetectionId={selectedDetectionId}
+          onSelectDetection={setSelectedDetectionId}
+          hasAnalysis={hasResultForCurrentImage}
+          leftLabel="Original Image"
+          rightLabel="After Analysis (AI Detected)"
+          emptyRightText='Click "Analyze Image" above to detect damage and compare.'
+          aspectClassName="aspect-[4/3]"
+        />
+
+        {/* Clear Findings List */}
+        {hasResultForCurrentImage && (
+          <div className="border-t border-slate-100 pt-4">
+            <h4 className="text-sm font-semibold text-slate-900 mb-2">
+              What the AI Found
+            </h4>
+            {displayedDetections.length === 0 ? (
+              <p className="text-sm text-slate-600">
+                No damage detected above {Math.round(confidenceThreshold * 100)}% confidence.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
+                      <th className="py-2 pr-4">Damage Type</th>
+                      <th className="py-2 px-3">Confidence</th>
+                      <th className="py-2 pl-3 text-right">Severity</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {displayedDetections.map((det) => {
+                      const isSelected = selectedDetectionId === det.id;
+                      return (
+                        <tr
+                          key={det.id}
+                          onClick={() =>
+                            setSelectedDetectionId(isSelected ? null : det.id)
+                          }
+                          className={`cursor-pointer transition-colors ${
+                            isSelected ? 'bg-amber-50/70' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <td className="py-2.5 pr-4">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="h-2.5 w-2.5 rounded-sm shrink-0"
+                                style={{ backgroundColor: classColorHex(det.class_code) }}
+                                aria-hidden="true"
+                              />
+                              <span className="font-medium text-slate-900">
+                                {det.class_name}
+                              </span>
+                              <span className="font-mono text-xs text-slate-400">
+                                ({det.class_code})
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums text-slate-700">
+                            {Math.round(det.confidence * 100)}%
+                          </td>
+                          <td className="py-2.5 pl-3 text-right">
+                            <SeverityText
+                              severity={det.severity}
+                              score={det.severity_score}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Recent Checked Photos */}
+      {history.length > 0 && (
+        <section className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="flex items-center justify-between mb-3">
+            <div className="text-xs font-semibold text-slate-700">
+              Previous Photos
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/history')}
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 underline underline-offset-2 cursor-pointer"
+            >
+              View all in History
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {history.slice(0, 4).map((item) => {
+              const isCurrent = hasResultForCurrentImage && activeResult?.id === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveResult(item);
+                    setOriginalUrl(item.image_url);
+                    setSelectedFile(null);
+                    setRoadName(item.gps.road_name || '');
+                    setLatitude(item.gps.latitude.toFixed(6));
+                    setLongitude(item.gps.longitude.toFixed(6));
+                    setSelectedDetectionId(null);
+                  }}
+                  className={`text-left rounded-lg border p-2 transition-colors cursor-pointer ${
+                    isCurrent
+                      ? 'border-slate-900 bg-slate-50'
+                      : 'border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <img
+                    src={item.image_url}
+                    alt={item.filename}
+                    referrerPolicy="no-referrer"
+                    className="h-20 w-full rounded object-cover bg-slate-100"
+                  />
+                  <div className="mt-2 text-xs font-medium text-slate-900 truncate">
+                    {item.filename}
+                  </div>
+                  <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-500">
+                    <span className="tabular-nums">{item.detections.length} found</span>
+                    <span>{item.overall_severity}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </section>
-      </div>
+      )}
     </div>
   );
 }

@@ -67,10 +67,10 @@ export function DashboardPage() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-            Pavement Inspection Operations
+            Dashboard
           </h2>
           <p className="text-sm text-slate-600 mt-1">
-            YOLO26s surface damage detection, severity scoring, and GPS survey ledger.
+            Upload a road photo or video to detect damage, check severity, and map locations.
           </p>
         </div>
 
@@ -81,7 +81,7 @@ export function DashboardPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Camera className="h-4 w-4 text-slate-600" />
-            <span>Image Scan</span>
+            <span>Analyze Image</span>
           </button>
           <button
             type="button"
@@ -89,7 +89,7 @@ export function DashboardPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Film className="h-4 w-4 text-slate-600" />
-            <span>Video Scan</span>
+            <span>Analyze Video</span>
           </button>
           <button
             type="button"
@@ -97,26 +97,26 @@ export function DashboardPage() {
             className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-3.5 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FileText className="h-4 w-4" />
-            <span>Generate Report</span>
+            <span>Make Report</span>
           </button>
         </div>
       </div>
 
       <section aria-label="Key metrics" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="text-xs font-medium text-slate-500">Total Damages Logged</div>
+          <div className="text-xs font-medium text-slate-500">Total Damages</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="font-display text-3xl font-bold text-slate-900 tabular-nums">
               {loading ? '—' : analytics?.total_damages ?? 0}
             </span>
             <span className="text-xs text-slate-500 tabular-nums">
-              {analytics?.total_inspections ?? 0} surveys
+              {analytics?.total_inspections ?? 0} checks
             </span>
           </div>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="text-xs font-medium text-slate-500">Critical Hotspots</div>
+          <div className="text-xs font-medium text-slate-500">Critical / Danger Spots</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="font-display text-3xl font-bold text-red-700 tabular-nums">
               {loading ? '—' : analytics?.critical_hotspots ?? 0}
@@ -125,25 +125,25 @@ export function DashboardPage() {
               to="/map"
               className="text-xs font-medium text-slate-700 hover:text-slate-900 underline underline-offset-2 whitespace-nowrap"
             >
-              Inspect on map
+              Show on map
             </Link>
           </div>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="text-xs font-medium text-slate-500">Corridor Health Index</div>
+          <div className="text-xs font-medium text-slate-500">Road Health Score</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="font-display text-3xl font-bold text-slate-900 tabular-nums">
               {loading ? '—' : `${analytics?.road_health_index ?? 0}/100`}
             </span>
             <span className="text-xs text-slate-500 font-mono tabular-nums">
-              {analytics ? `${Math.round(analytics.avg_confidence * 100)}% conf` : '—'}
+              {analytics ? `${Math.round(analytics.avg_confidence * 100)}% avg` : '—'}
             </span>
           </div>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="text-xs font-medium text-slate-500">YOLO26s Inference Avg</div>
+          <div className="text-xs font-medium text-slate-500">Detection Speed</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="font-display text-3xl font-bold text-slate-900 tabular-nums font-mono">
               {loading ? '—' : `${analytics?.avg_inference_ms ?? 20.4} ms`}
@@ -153,7 +153,7 @@ export function DashboardPage() {
               onClick={() => setIsSettingsOpen(true)}
               className="text-xs font-medium text-slate-600 hover:text-slate-900 underline underline-offset-2 cursor-pointer whitespace-nowrap"
             >
-              {backendHealth.connected ? 'FastAPI Online' : 'Configure API'}
+              {backendHealth.connected ? 'Backend On' : 'API Settings'}
             </button>
           </div>
         </div>
@@ -164,10 +164,10 @@ export function DashboardPage() {
           <div className="flex items-center justify-between gap-4 mb-4">
             <div>
               <h3 className="font-display text-base font-semibold text-slate-900">
-                Detected Damage Distribution
+                Damage Types Found
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Counts grouped by YOLO26s pavement distress class
+                How many of each road damage type were detected
               </p>
             </div>
             <Link
@@ -226,10 +226,10 @@ export function DashboardPage() {
           <div className="flex items-center justify-between gap-4 mb-4">
             <div>
               <h3 className="font-display text-base font-semibold text-slate-900">
-                Priority Repair Queue
+                Critical / Danger Road Areas
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Highest severity GPS coordinates · Mode: {gpsMode === 'real' ? 'Real GPS' : 'Simulated'}
+                Highest-risk road spots · GPS: {gpsMode === 'real' ? 'Real Device' : 'Simulated'}
               </p>
             </div>
             <Link
@@ -274,17 +274,17 @@ export function DashboardPage() {
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
           <div>
             <h3 className="font-display text-base font-semibold text-slate-900">
-              Recent Road Inspections
+              Recent Road Photos
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Latest processed frames stored in survey history
+              Click Compare to see original vs detected damage
             </p>
           </div>
           <Link
             to="/image-analysis"
             className="text-xs font-medium text-slate-700 hover:text-slate-950 underline underline-offset-2 whitespace-nowrap"
           >
-            Run New Analysis
+            New Image Check
           </Link>
         </div>
 
@@ -292,12 +292,12 @@ export function DashboardPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
-                <th className="py-2.5 px-6">Survey Frame</th>
-                <th className="py-2.5 px-4">Location &amp; Coordinates</th>
-                <th className="py-2.5 px-4">Detections</th>
+                <th className="py-2.5 px-6">Photo</th>
+                <th className="py-2.5 px-4">Location</th>
+                <th className="py-2.5 px-4">Found</th>
                 <th className="py-2.5 px-4">Severity</th>
-                <th className="py-2.5 px-4 text-right">Inference</th>
-                <th className="py-2.5 px-6 text-right">Action</th>
+                <th className="py-2.5 px-4 text-right">Speed</th>
+                <th className="py-2.5 px-6 text-right">View</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -345,7 +345,7 @@ export function DashboardPage() {
                       onClick={() => navigate('/image-analysis', { state: { inspectionId: item.id } })}
                       className="text-xs font-medium text-slate-700 hover:text-slate-950 underline underline-offset-2 cursor-pointer whitespace-nowrap"
                     >
-                      View Boxes
+                      Compare
                     </button>
                   </td>
                 </tr>

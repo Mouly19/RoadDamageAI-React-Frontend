@@ -176,10 +176,10 @@ export function GpsMapPage() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-            GPS Road Damage Geospatial Map
+            GPS Damage Map
           </h2>
           <p className="text-sm text-slate-600 mt-1">
-            Explore geolocated potholes and cracks across simulated and real-device GPS survey tracks.
+            See where each road damage was found on the map.
           </p>
         </div>
 
@@ -194,7 +194,7 @@ export function GpsMapPage() {
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
-            <span>Survey Route Track</span>
+            <span>Show Route</span>
           </button>
 
           <button
@@ -204,7 +204,7 @@ export function GpsMapPage() {
             className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Crosshair className="h-3.5 w-3.5" />
-            <span>{locating ? 'Locating...' : 'Center on GPS'}</span>
+            <span>{locating ? 'Finding...' : 'My Location'}</span>
           </button>
         </div>
       </div>
@@ -284,10 +284,10 @@ export function GpsMapPage() {
         <aside className="lg:col-span-4 rounded-xl border border-slate-200 bg-white flex flex-col max-h-[520px]">
           <div className="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between">
             <h3 className="font-display text-sm font-semibold text-slate-900">
-              Logged Coordinates
+              Saved Locations
             </h3>
             <span className="text-xs font-mono text-slate-500 tabular-nums">
-              {filteredPoints.length} markers
+              {filteredPoints.length} spots
             </span>
           </div>
 

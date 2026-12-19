@@ -720,6 +720,48 @@ export async function generateReport(params) {
   return newReport;
 }
 
+export async function deleteImageInspection(id) {
+  if (!shouldUsePreviewOnly()) {
+    try {
+      const client = createApiClient();
+      await client.delete(`/api/inspections/images/${id}`);
+    } catch {
+      // Fall back to local store removal
+    }
+  }
+  const images = readStore(STORAGE_KEY_IMAGES, INITIAL_IMAGE_INSPECTIONS);
+  writeStore(
+    STORAGE_KEY_IMAGES,
+    images.filter((item) => item.id !== id)
+  );
+  const mapPoints = readStore(STORAGE_KEY_MAP, INITIAL_MAP_POINTS);
+  writeStore(
+    STORAGE_KEY_MAP,
+    mapPoints.filter((pt) => pt.inspection_id !== id)
+  );
+}
+
+export async function deleteVideoAnalysis(id) {
+  if (!shouldUsePreviewOnly()) {
+    try {
+      const client = createApiClient();
+      await client.delete(`/api/inspections/videos/${id}`);
+    } catch {
+      // Fall back to local store removal
+    }
+  }
+  const videos = readStore(STORAGE_KEY_VIDEOS, INITIAL_VIDEO_ANALYSES);
+  writeStore(
+    STORAGE_KEY_VIDEOS,
+    videos.filter((item) => item.id !== id)
+  );
+  const mapPoints = readStore(STORAGE_KEY_MAP, INITIAL_MAP_POINTS);
+  writeStore(
+    STORAGE_KEY_MAP,
+    mapPoints.filter((pt) => pt.inspection_id !== id)
+  );
+}
+
 export function resetPreviewWorkspace() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(STORAGE_KEY_IMAGES);

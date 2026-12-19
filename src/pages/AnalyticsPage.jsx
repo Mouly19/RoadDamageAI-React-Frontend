@@ -51,10 +51,10 @@ export function AnalyticsPage() {
     <div className="space-y-6">
       <div className="border-b border-slate-200 pb-5">
         <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-          Pavement Severity &amp; Trend Analytics
+          Analytics
         </h2>
         <p className="text-sm text-slate-600 mt-1">
-          Multi-day detection trends, YOLO26s class distribution, and corridor maintenance ranking.
+          Simple charts showing daily road damage, severity levels, and damage types.
         </p>
       </div>
 
@@ -69,10 +69,10 @@ export function AnalyticsPage() {
             <section className="lg:col-span-8 rounded-xl border border-slate-200 bg-white p-6">
               <div className="mb-4">
                 <h3 className="font-display text-base font-semibold text-slate-900">
-                  7-Day Damage Detection &amp; Severity Trend
+                  Daily Damage Count
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Daily detected pavement anomalies vs average severity index
+                  Number of damages found each day vs average severity
                 </p>
               </div>
               <div className="h-72 w-full">
@@ -130,10 +130,10 @@ export function AnalyticsPage() {
             <section className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-6 flex flex-col justify-between">
               <div>
                 <h3 className="font-display text-base font-semibold text-slate-900">
-                  Severity Composition
+                  Severity Breakdown
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Share of surveyed locations by risk tier
+                  How serious the detected damages are
                 </p>
               </div>
 
@@ -185,10 +185,10 @@ export function AnalyticsPage() {
           <section className="rounded-xl border border-slate-200 bg-white p-6">
             <div className="mb-4">
               <h3 className="font-display text-base font-semibold text-slate-900">
-                Distress Class Breakdown &amp; Mean Severity Score
+                Damage by Type
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Comparison across standard road damage classes (D00–D44)
+                Total count and average severity for each type
               </p>
             </div>
             <div className="h-64 w-full">
@@ -236,10 +236,10 @@ export function AnalyticsPage() {
           <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200">
               <h3 className="font-display text-base font-semibold text-slate-900">
-                Road Corridor Condition Summary
+                Road Summary
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Aggregated pavement distress density per surveyed arterial
+                Which roads need repair first
               </p>
             </div>
             <div className="overflow-x-auto">

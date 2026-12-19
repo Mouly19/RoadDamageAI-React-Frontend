@@ -6,6 +6,7 @@ import {
   Compass,
   FileText,
   Film,
+  History,
   LayoutDashboard,
   MapPin,
   Menu,
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/image-analysis', label: 'Image Analysis', icon: Camera },
   { to: '/video-analysis', label: 'Video Analysis', icon: Film },
+  { to: '/history', label: 'Saved History', icon: History },
   { to: '/map', label: 'GPS Damage Map', icon: MapPin },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/reports', label: 'Reports', icon: FileText },
@@ -189,7 +191,7 @@ export function Layout({ children }) {
               className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Camera className="h-4 w-4 shrink-0" />
-              <span>Analyze Road</span>
+              <span>Analyze Image</span>
             </button>
           </div>
         </header>

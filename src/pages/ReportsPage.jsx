@@ -114,10 +114,10 @@ export function ReportsPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5 no-print">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-            Inspection Reports &amp; Export
+            Reports
           </h2>
           <p className="text-sm text-slate-600 mt-1">
-            Compile GPS-tagged damage audits and export CSV, JSON, or print-ready PDF briefs.
+            Create a simple summary report and download it as CSV, JSON, or PDF.
           </p>
         </div>
 
@@ -158,7 +158,7 @@ export function ReportsPage() {
             className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
           >
             <h3 className="font-display text-sm font-semibold text-slate-900">
-              Generate New Inspection Report
+              Create New Report
             </h3>
 
             <div>
@@ -233,7 +233,7 @@ export function ReportsPage() {
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-800">
-                Generated Reports Archive
+                Saved Reports
               </span>
               <span className="text-xs font-mono text-slate-500 tabular-nums">
                 {reports.length}
@@ -335,7 +335,7 @@ export function ReportsPage() {
 
               <div>
                 <h4 className="text-xs font-semibold text-slate-700 mb-3">
-                  Geolocated Distress Schedule
+                  Damage List
                 </h4>
                 <div className="overflow-x-auto border border-slate-200 rounded-lg">
                   <table className="w-full text-left border-collapse text-xs sm:text-sm">
